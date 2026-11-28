@@ -16,6 +16,7 @@ class IKnowVoicePlayer {
 
   /// When false, completion events from a previous stop/reset are ignored.
   bool _acceptCompletion = false;
+  bool _isPaused = false;
 
   IKnowVoicePlayer({String? playerId})
       : _player = AudioPlayer(
@@ -92,6 +93,7 @@ class IKnowVoicePlayer {
     _completionCompleter = completer;
     _lastKnownDuration = null;
     _acceptCompletion = false;
+    _isPaused = false;
 
     try {
       await _player.play(DeviceFileSource(path));
@@ -136,6 +138,7 @@ class IKnowVoicePlayer {
   }
 
   void _armWatchdog(int generation, Duration duration) {
+    if (_isPaused) return;
     _watchdogTimer?.cancel();
     final grace = Duration(
       milliseconds: (duration.inMilliseconds * 0.25).round().clamp(800, 4000),
@@ -161,6 +164,35 @@ class IKnowVoicePlayer {
     }
   }
 
+  Future<void> pause() async {
+    if (_isPaused || _completionCompleter == null) return;
+    _isPaused = true;
+    _watchdogTimer?.cancel();
+    _watchdogTimer = null;
+    try {
+      await _player.pause();
+    } catch (e) {
+      debugPrint('IKnowVoicePlayer pause failed: $e');
+    }
+  }
+
+  Future<void> resume() async {
+    if (!_isPaused) return;
+    _isPaused = false;
+    try {
+      await _player.resume();
+    } catch (e) {
+      debugPrint('IKnowVoicePlayer resume failed: $e');
+    }
+    final duration = _lastKnownDuration;
+    if (duration == null) return;
+    final position = await _player.getCurrentPosition() ?? Duration.zero;
+    final remaining = duration - position;
+    if (remaining > Duration.zero) {
+      _armWatchdog(_playGeneration, remaining);
+    }
+  }
+
   Future<void> stop() => _stopInternal(invalidate: true);
 
   Future<void> _stopInternal({required bool invalidate}) async {
@@ -168,6 +200,7 @@ class IKnowVoicePlayer {
       _playGeneration++;
     }
     _acceptCompletion = false;
+    _isPaused = false;
     _watchdogTimer?.cancel();
     _watchdogTimer = null;
     await _positionSub?.cancel();

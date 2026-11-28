@@ -47,6 +47,7 @@ class _ConversationScreenState extends State<ConversationScreen>
   final ValueNotifier<AudioHighlightState> highlightStateNotifier =
       ValueNotifier(AudioHighlightState.idle);
   final ValueNotifier<bool> _sentenceFocusNotifier = ValueNotifier(false);
+  final ValueNotifier<bool> _isPausedNotifier = ValueNotifier(false);
 
   List<Datum>? sortedMessages;
 
@@ -77,13 +78,24 @@ class _ConversationScreenState extends State<ConversationScreen>
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.detached) {
-      isPlayingNotifier.value = false;
-      _playbackSessionId++;
-      unawaited(_cancelProgressTracking());
-      unawaited(_voicePlayer.stop());
-      highlightStateNotifier.value = AudioHighlightState.idle;
+      if (isPlayingNotifier.value) {
+        unawaited(_pausePlayback());
+      }
     }
   }
+
+  Future<void> _pausePlayback() async {
+    _isPausedNotifier.value = true;
+    await _voicePlayer.pause();
+  }
+
+  Future<void> _resumePlayback() async {
+    _isPausedNotifier.value = false;
+    await _voicePlayer.resume();
+  }
+
+  bool _isSessionStale(int? sessionId) =>
+      sessionId != null && sessionId != _playbackSessionId;
 
   Future<void> _cancelProgressTracking() async {
     await _progressSub?.cancel();
@@ -208,6 +220,7 @@ class _ConversationScreenState extends State<ConversationScreen>
     highlightStateNotifier.dispose();
     showTranslationsNotifier.dispose();
     _sentenceFocusNotifier.dispose();
+    _isPausedNotifier.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -322,6 +335,18 @@ class _ConversationScreenState extends State<ConversationScreen>
     );
   }
 
+  void _onPlayButtonTapped(List<Datum> messages) {
+    if (isPlayingNotifier.value) {
+      if (_isPausedNotifier.value) {
+        unawaited(_resumePlayback());
+      } else {
+        unawaited(_pausePlayback());
+      }
+      return;
+    }
+    _onPlayButtonPressed(messages);
+  }
+
   void _onPlayButtonPressed(List<Datum> messages) {
     if (!_voicesReady) return;
     if (!isPlayingNotifier.value &&
@@ -368,6 +393,7 @@ class _ConversationScreenState extends State<ConversationScreen>
   Future<void> playAllConversations(List<Datum> messages) async {
     if (isPlayingNotifier.value) {
       isPlayingNotifier.value = false;
+      _isPausedNotifier.value = false;
       await _cancelProgressTracking();
       await _voicePlayer.stop();
       _resetHighlight();
@@ -414,7 +440,7 @@ class _ConversationScreenState extends State<ConversationScreen>
           if (!isPlayingNotifier.value || _playbackSessionId != mySessionId) {
             break;
           }
-          await _playMessageVoice(message);
+          await _playMessageVoice(message, sessionId: mySessionId);
         } catch (e) {
           debugPrint('Error during message playback: $e');
         }
@@ -435,13 +461,14 @@ class _ConversationScreenState extends State<ConversationScreen>
           isPlayingNotifier.value &&
           _playbackSessionId == mySessionId) {
         isPlayingNotifier.value = false;
+        _isPausedNotifier.value = false;
         currentPlayingIndexNotifier.value = 0;
         _resetHighlight();
       }
     }
   }
 
-  Future<void> _playMessageVoice(Datum message) async {
+  Future<void> _playMessageVoice(Datum message, {int? sessionId}) async {
     final fileId = message.voiceFileId?.trim();
     if (fileId == null || fileId.isEmpty) return;
 
@@ -453,6 +480,11 @@ class _ConversationScreenState extends State<ConversationScreen>
 
     await _cancelProgressTracking();
     _applyHighlightForMessage(message, 0);
+
+    while (_isPausedNotifier.value && !_isSessionStale(sessionId)) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    if (_isSessionStale(sessionId)) return;
 
     try {
       await _voicePlayer.playFile(
@@ -482,6 +514,8 @@ class _ConversationScreenState extends State<ConversationScreen>
   Future<void> speakText(Datum message, String conversationId) async {
     if (isPlayingNotifier.value) {
       isPlayingNotifier.value = false;
+      _isPausedNotifier.value = false;
+      _playbackSessionId++;
       await _cancelProgressTracking();
       await _voicePlayer.stop();
     }
@@ -602,9 +636,12 @@ class _ConversationScreenState extends State<ConversationScreen>
                           ),
                         ),
                         SizedBox(width: Dimens.medium),
-                        ValueListenableBuilder<bool>(
-                          valueListenable: isPlayingNotifier,
-                          builder: (context, isPlaying, _) {
+                        AnimatedBuilder(
+                          animation: Listenable.merge(
+                              [isPlayingNotifier, _isPausedNotifier]),
+                          builder: (context, _) {
+                            final isPlaying = isPlayingNotifier.value &&
+                                !_isPausedNotifier.value;
                             final bgColor = isPlaying
                                 ? MyColors.primary
                                 : (isDark
@@ -626,7 +663,7 @@ class _ConversationScreenState extends State<ConversationScreen>
                                   behavior: HitTestBehavior.opaque,
                                   onTap: () {
                                     if (sortedMessages != null) {
-                                      _onPlayButtonPressed(sortedMessages!);
+                                      _onPlayButtonTapped(sortedMessages!);
                                     }
                                   },
                                   child: Center(
@@ -693,7 +730,8 @@ class _ConversationScreenState extends State<ConversationScreen>
                                     SizedBox(height: 2.h),
                                     Text(
                                       'ترجمه',
-                                      style: MyTextStyle.textMatn10W300.copyWith(
+                                      style:
+                                          MyTextStyle.textMatn10W300.copyWith(
                                         color: labelColor,
                                       ),
                                     ),
@@ -715,8 +753,7 @@ class _ConversationScreenState extends State<ConversationScreen>
           top: false,
           child: BlocListener<ConverstionBloc, ConverstionState>(
             listener: (context, state) {
-              if (state is ConverstionError &&
-                  state.errorCode == 'forbidden') {
+              if (state is ConverstionError && state.errorCode == 'forbidden') {
                 _showForbiddenAccessModal();
                 return;
               }
