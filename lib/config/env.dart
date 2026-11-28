@@ -10,9 +10,9 @@ class Env {
     }
   }
 
-  static const String supportBaleUrl = 'https://ble.ir/example';
-  static const String supportTelegramUrl = 'https://t.me/example';
-  static const String supportWhatsappUrl = 'https://wa.me/example';
+  static const String supportBaleUrl = 'https://ble.ir/poortak_support';
+  static const String supportTelegramUrl = 'https://t.me/poortak_support';
+  static const String supportWhatsappUrl = 'https://wa.me/989112869976';
 
   static String get cafeBazaarRsaKey {
     final value = dotenv.env['CAFEBAZAAR_RSA_KEY']?.trim() ?? '';
