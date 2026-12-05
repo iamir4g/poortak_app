@@ -162,7 +162,7 @@ class CartPointsDiscountCubit extends Cubit<CartPointsDiscountState> {
   /// Toggle: apply all if none active, otherwise clear.
   Future<void> toggleApplyAllPoints() async {
     if (!state.eligible) return;
-    if (state.hasActiveDiscount || state.pointsToSpend > 0 || state.isQuoting) {
+    if (state.hasActiveDiscount || state.pointsToSpend > 0) {
       clearPoints();
       return;
     }
