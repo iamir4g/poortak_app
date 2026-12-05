@@ -183,7 +183,7 @@ class _PracticeVocabularyScreenState extends State<PracticeVocabularyScreen> {
   }
 
   double _bottomSectionPadding(BuildContext context) =>
-      _isCompactHeight(context) ? Dimens.nh(24) : Dimens.nh(48);
+      _isCompactHeight(context) ? Dimens.nh(12) : Dimens.nh(32);
 
   Widget _buildVocabularyImage(String thumbnail) {
     final imageSize = _vocabularyImageSize(context);
@@ -444,8 +444,8 @@ class _PracticeVocabularyScreenState extends State<PracticeVocabularyScreen> {
                                     children: [
                                       SizedBox(
                                         height: isCompact
-                                            ? Dimens.nh(12)
-                                            : Dimens.nh(24),
+                                            ? Dimens.nh(6)
+                                            : Dimens.nh(16),
                                       ),
                                       if (totalSteps > 0)
                                         StepProgress(
@@ -454,8 +454,8 @@ class _PracticeVocabularyScreenState extends State<PracticeVocabularyScreen> {
                                         ),
                                       SizedBox(
                                         height: isCompact
-                                            ? Dimens.nh(12)
-                                            : Dimens.nh(24),
+                                            ? Dimens.nh(8)
+                                            : Dimens.nh(16),
                                       ),
                                       Container(
                                         width: 268.w,
@@ -481,15 +481,17 @@ class _PracticeVocabularyScreenState extends State<PracticeVocabularyScreen> {
                                       ),
                                       SizedBox(
                                         height: isCompact
-                                            ? Dimens.nh(16)
-                                            : Dimens.nh(34),
+                                            ? Dimens.nh(10)
+                                            : Dimens.nh(24),
                                       ),
                                       _buildVocabularyImage(
                                           correctWord.thumbnail),
                                       SizedBox(
                                         height: showAnswer
-                                            ? Dimens.nh(16)
-                                            : Dimens.nh(40),
+                                            ? Dimens.nh(10)
+                                            : (isCompact
+                                                ? Dimens.nh(20)
+                                                : Dimens.nh(30)),
                                       ),
                                       if (showAnswer) ...[
                                         if (!isCorrect) ...[
@@ -642,7 +644,7 @@ class _PracticeVocabularyScreenState extends State<PracticeVocabularyScreen> {
                                           ),
                                         ],
                                       ),
-                                      SizedBox(height: Dimens.nh(15)),
+                                      SizedBox(height: Dimens.nh(10)),
                                       ElevatedButton(
                                         onPressed: _nextQuestion,
                                         style: ElevatedButton.styleFrom(
