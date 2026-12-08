@@ -453,9 +453,12 @@ class _DialogCartState extends State<DialogCart>
           if (rootContext.mounted) {
             ScaffoldMessenger.of(rootContext).showSnackBar(
               SnackBar(
-                content: Text(errorMessage),
-                backgroundColor: MyColors.error,
-                duration: const Duration(seconds: 2),
+                content: Text(
+                  errorMessage,
+                  style: TextStyle(color: MyColors.textMatn1),
+                ),
+                backgroundColor: MyColors.warning,
+                duration: const Duration(milliseconds: 2500),
               ),
             );
           }
