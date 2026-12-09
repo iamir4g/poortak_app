@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:poortak/common/services/iknow_voice_cache_service.dart';
 import 'package:poortak/common/services/iknow_voice_player.dart';
 import 'package:poortak/common/utils/audio_text_highlight.dart';
@@ -68,6 +69,7 @@ class _ConversationScreenState extends State<ConversationScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WakelockPlus.enable();
     _converstionBloc = ConverstionBloc(
       sayarehRepository: locator(),
     )..add(GetConversationEvent(id: widget.conversationId));
@@ -211,6 +213,7 @@ class _ConversationScreenState extends State<ConversationScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    WakelockPlus.disable();
     unawaited(_cancelProgressTracking());
     unawaited(_voicePlayer.dispose());
     _converstionBloc.close();
