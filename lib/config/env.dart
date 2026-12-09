@@ -14,6 +14,17 @@ class Env {
   static const String supportTelegramUrl = 'https://t.me/poortak_support';
   static const String supportWhatsappUrl = 'https://wa.me/989112869976';
 
+  /// Value of one points unit in Toman. Hardcoded for now; the backend will
+  /// expose it via API later, at which point only this source changes.
+  static const int defaultPointValueToman = 1000;
+
+  static int get pointValueToman {
+    final raw =
+        dotenv.env['POINT_VALUE_TOMAN']?.trim().replaceAll('"', '') ?? '';
+    final parsed = int.tryParse(raw);
+    return parsed != null && parsed > 0 ? parsed : defaultPointValueToman;
+  }
+
   static String get cafeBazaarRsaKey {
     final value = dotenv.env['CAFEBAZAAR_RSA_KEY']?.trim() ?? '';
     if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {

@@ -53,6 +53,7 @@ import 'package:poortak/common/error_handling/app_exception.dart';
 import 'package:poortak/common/bloc/in_app_purchase_bloc/in_app_purchase_bloc.dart';
 import 'package:poortak/common/models/bazaar_checkout_item.dart';
 import 'package:poortak/config/app_flavor.dart';
+import 'package:poortak/config/env.dart';
 import 'dart:developer';
 
 class _LocalCartDisplayItem {
@@ -145,7 +146,10 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
     });
   }
 
-  void _syncPointsDiscountEligibility(List<BazaarCheckoutItem> checkoutItems) {
+  void _syncPointsDiscountEligibility(
+    List<BazaarCheckoutItem> checkoutItems, {
+    required int payableToman,
+  }) {
     if (!AppFlavor.useBazaarIap || !locator<PrefsOperator>().isLoggedIn()) {
       _pointsDiscountCubit.configureEligibility(
         eligible: false,
@@ -164,13 +168,17 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
       UserPointsTotalSuccess(:final data) => data.remaining,
       _ => 0,
     };
+    final priceCap = payableToman <= 0
+        ? 0
+        : payableToman ~/ Env.pointValueToman;
     final eligible = valid.length == 1;
     _pointsDiscountCubit.configureEligibility(
       eligible: eligible,
       item: eligible ? valid.first : null,
-      maxPoints: remaining < 0 ? 0 : remaining,
+      maxPoints: [remaining, priceCap].reduce((a, b) => a < b ? a : b),
     );
   }
+
 
   CartTotals _applyPointsDiscountToTotals(CartTotals base) {
     final pointsState = _pointsDiscountCubit.state;
@@ -980,13 +988,19 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _syncPointsDiscountEligibility(checkoutItems);
+        _syncPointsDiscountEligibility(
+          checkoutItems,
+          payableToman: baseTotals.payable,
+        );
       }
     });
 
     return BlocListener<UserPointsTotalBloc, UserPointsTotalState>(
       listener: (context, _) {
-        _syncPointsDiscountEligibility(checkoutItems);
+        _syncPointsDiscountEligibility(
+          checkoutItems,
+          payableToman: baseTotals.payable,
+        );
       },
       child: BlocBuilder<CartPointsDiscountCubit, CartPointsDiscountState>(
       builder: (context, pointsState) {
