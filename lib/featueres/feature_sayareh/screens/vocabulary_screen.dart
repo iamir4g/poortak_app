@@ -2,7 +2,7 @@ import 'dart:developer';
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:poortak/common/bloc/settings_cubit/settings_cubit.dart';
 import 'package:poortak/common/utils/digit_utils.dart';
@@ -99,7 +99,7 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
     if (path != null) {
       await _voicePlayer.playFile(path);
     }
-    if (!mounted || activeKey == null || currentWordKey != activeKey) return;
+    if (!mounted || currentWordKey != activeKey) return;
     setState(() {
       lastPlayedWord = word.word;
     });

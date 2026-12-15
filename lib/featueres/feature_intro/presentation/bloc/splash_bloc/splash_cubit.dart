@@ -1,5 +1,5 @@
 import 'package:bloc/bloc.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 // import 'package:meta/meta.dart';
 import 'package:poortak/featueres/feature_intro/repositories/splash_repository.dart';
 

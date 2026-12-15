@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:poortak/common/utils/digit_utils.dart';
 
 /// Helpers for rendering mixed Persian (RTL) and English (LTR) strings.

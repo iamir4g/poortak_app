@@ -1,5 +1,5 @@
 import 'package:delayed_widget/delayed_widget.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shimmer/shimmer.dart';
 
 class IntroPage extends StatelessWidget {

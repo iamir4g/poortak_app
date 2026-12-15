@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -100,14 +100,14 @@ Widget buildImageFromAssetOrEmbeddedSvg(
         final Widget child;
         if (hasSanitizedSvg) {
           child = SvgPicture.string(
-            sanitizedSvg!,
+            sanitizedSvg,
             width: width,
             height: height,
             fit: fit,
           );
         } else if (hasEmbeddedRaster) {
           child = Image.memory(
-            bytes!,
+            bytes,
             width: width,
             height: height,
             fit: fit,

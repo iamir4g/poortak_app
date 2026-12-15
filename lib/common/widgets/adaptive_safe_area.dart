@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Marks widgets embedded inside [MainWrapper]'s tab [PageView].
 class MainWrapperScope extends InheritedWidget {

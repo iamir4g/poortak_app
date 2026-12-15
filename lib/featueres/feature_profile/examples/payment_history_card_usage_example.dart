@@ -1,7 +1,7 @@
 // Example usage of PaymentHistoryCard widget
 // This file demonstrates how to use the payment history card widget
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:poortak/featueres/feature_profile/data/models/payment_history_model.dart';
 import 'package:poortak/featueres/feature_profile/widgets/payment_history_card.dart';
 

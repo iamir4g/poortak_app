@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lottie/lottie.dart';
 import 'package:poortak/common/services/answer_feedback_sound_service.dart';
 import 'package:poortak/config/dimens.dart';

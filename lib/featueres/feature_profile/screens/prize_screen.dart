@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:poortak/common/widgets/poortak_app_bar.dart';
 import 'package:poortak/featueres/feature_profile/screens/how_to_get_points_screen.dart';

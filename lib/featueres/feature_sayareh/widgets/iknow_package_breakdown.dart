@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:persian_tools/persian_tools.dart';
 import 'package:poortak/common/utils/money_utils.dart';
 import 'package:poortak/config/dimens.dart';
@@ -197,7 +197,7 @@ class _OwnedCountChip extends StatelessWidget {
             textDirection: TextDirection.rtl,
             children: [
               Text(
-                MoneyUtils.formatTomanDisplay(amountToman) + " - ",
+                "${MoneyUtils.formatTomanDisplay(amountToman)} - ",
                 style: MyTextStyle.textMatn14Bold,
               ),
               SizedBox(width: Dimens.nw(4.0)),
