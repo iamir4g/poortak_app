@@ -124,6 +124,20 @@ class ShoppingCartApiProvider {
     return response;
   }
 
+  Future<Response> rejectBazaarQuote(String nonce) async {
+    if (nonce.trim().isEmpty) {
+      throw ArgumentError('nonce cannot be empty');
+    }
+    log("🛒 [Bazaar] reject quote → payments/cafebazaar/quote/reject nonce=${nonce.trim()}");
+    final response = await _authService.post(
+      "${Constants.baseUrl}payments/cafebazaar/quote/reject",
+      data: {"nonce": nonce.trim()},
+    );
+    log("🛒 [Bazaar] reject response status=${response.statusCode} "
+        "data=${response.data}");
+    return response;
+  }
+
   Future<Response> applyReferrerCode(String referrerCode) async {
     log("🎟️ Applying referrer code via API...");
     final response = await _authService.post(

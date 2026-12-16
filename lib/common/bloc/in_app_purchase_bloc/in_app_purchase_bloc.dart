@@ -10,9 +10,12 @@ import 'package:poortak/common/services/cafe_bazaar_purchase_service.dart';
 import 'package:poortak/config/app_flavor.dart';
 import 'package:poortak/config/env.dart';
 import 'package:poortak/featueres/feature_profile/data/models/payment_history_model.dart';
+import 'package:poortak/featueres/feature_profile/presentation/bloc/user_points_total_bloc/user_points_total_bloc.dart';
+import 'package:poortak/featueres/feature_profile/presentation/bloc/user_points_total_bloc/user_points_total_event.dart';
 import 'package:poortak/featueres/feature_shopping_cart/data/models/bazaar_quote_model.dart';
 import 'package:poortak/featueres/feature_shopping_cart/repositories/shopping_cart_repository.dart';
 import 'package:poortak/featueres/feature_shopping_cart/utils/cafebazaar_payment_errors.dart';
+import 'package:poortak/locator.dart';
 
 part 'in_app_purchase_event.dart';
 part 'in_app_purchase_state.dart';
@@ -212,6 +215,11 @@ class InAppPurchaseBloc extends Bloc<InAppPurchaseEvent, InAppPurchaseState> {
             );
           } catch (e) {
             if (dynamicPriceToken.isNotEmpty &&
+                nonce != null &&
+                _isUserCancelled(e)) {
+              await _rejectQuoteQuietly(nonce);
+            }
+            if (dynamicPriceToken.isNotEmpty &&
                 CafeBazaarPaymentErrors.shouldFallbackFullPrice(e) &&
                 shouldFallbackFullPriceOnDynamicPriceFailure(
                   requireOwnershipQuote: event.requireOwnershipQuote,
@@ -295,6 +303,33 @@ class InAppPurchaseBloc extends Bloc<InAppPurchaseEvent, InAppPurchaseState> {
   ) async {
     await _service.disconnect();
     emit(const InAppPurchaseUnavailable());
+  }
+
+  bool _isUserCancelled(Object error) {
+    final text = error.toString().toLowerCase();
+    return text.contains('cancel') ||
+        text.contains('لغو') ||
+        text.contains('purchase_cancelled');
+  }
+
+  /// Releases held points when a quoted Bazaar purchase is cancelled. Best
+  /// effort: the hold also self-releases at the quote's expiry, so failures
+  /// are only logged. Nothing is shown to the user.
+  Future<void> _rejectQuoteQuietly(String nonce) async {
+    for (var attempt = 1; attempt <= 2; attempt++) {
+      final result = await _cartRepository.rejectBazaarQuote(nonce);
+      if (result is DataSuccess) {
+        debugPrint('🛒 [Bazaar] quote rejected attempt=$attempt');
+        if (result.data != null && result.data!.releasedPoints > 0) {
+          locator<UserPointsTotalBloc>().add(LoadUserPointsTotalEvent());
+        }
+        return;
+      }
+      debugPrint(
+        '🛒 [Bazaar] quote reject failed attempt=$attempt: '
+        '${(result as DataFailed).error}',
+      );
+    }
   }
 
   String _friendlyError(Object error) {

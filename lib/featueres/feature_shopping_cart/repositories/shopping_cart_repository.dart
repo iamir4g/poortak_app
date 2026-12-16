@@ -2,6 +2,7 @@ import 'package:poortak/featueres/feature_shopping_cart/data/models/shopping_car
 import 'package:poortak/featueres/feature_shopping_cart/data/models/cart_enum.dart';
 import 'package:poortak/featueres/feature_shopping_cart/data/models/get_cart_model.dart';
 import 'package:poortak/featueres/feature_shopping_cart/data/models/bazaar_quote_model.dart';
+import 'package:poortak/featueres/feature_shopping_cart/data/models/bazaar_quote_reject_model.dart';
 import 'package:poortak/featueres/feature_shopping_cart/utils/cafebazaar_payment_errors.dart';
 import 'package:poortak/common/utils/money_utils.dart';
 import 'package:poortak/common/utils/prefs_operator.dart';
@@ -208,6 +209,49 @@ class ShoppingCartRepository {
 
   Future<void> clearLocalCart() async {
     await _prefsOperator.clearLocalCart();
+  }
+
+  Future<DataState<BazaarQuoteRejectData>> rejectBazaarQuote(
+      String nonce) async {
+    if (nonce.trim().isEmpty) {
+      return const DataFailed('nonce خالی است');
+    }
+    try {
+      final response = await _apiProvider.rejectBazaarQuote(nonce.trim());
+      final raw = response.data;
+      if ((response.statusCode == 200 || response.statusCode == 201) &&
+          raw is Map &&
+          raw['ok'] == true) {
+        final rejectModel = BazaarQuoteRejectModel.fromJson(
+          Map<String, dynamic>.from(raw),
+        );
+        return DataSuccess(rejectModel.data);
+      }
+      final code = CafeBazaarPaymentErrors.extractCode(raw);
+      if (response.statusCode == 404 || response.statusCode == 409) {
+        log("🛒 [Bazaar] reject ${response.statusCode} — no-op");
+        return const DataSuccess(null);
+      }
+      return DataFailed(
+        CafeBazaarPaymentErrors.extractMessage(
+          raw,
+          fallback: 'خطا در آزاد کردن امتیازات',
+        ),
+        errorCode: code,
+      );
+    } on DioException catch (e) {
+      log("❌ [Bazaar] reject failed: $e "
+          "status=${e.response?.statusCode} data=${e.response?.data}");
+      if (e.response?.statusCode == 404 || e.response?.statusCode == 409) {
+        log("🛒 [Bazaar] reject ${e.response?.statusCode} — no-op");
+        return const DataSuccess(null);
+      }
+      return DataFailed(
+        e.message ?? 'خطا در آزاد کردن امتیازات',
+      );
+    } catch (e) {
+      return DataFailed(e.toString());
+    }
   }
 
   Future<ShoppingCart> applyReferrerCode(String referrerCode) async {
