@@ -254,22 +254,14 @@ class CartPointsDiscountCubit extends Cubit<CartPointsDiscountState> {
     }
 
     if (code == CafeBazaarPaymentErrors.insufficientPoints) {
-      final reduced = (state.pointsToSpend - 1).clamp(0, state.maxPoints);
       emit(
         state.copyWith(
           isQuoting: false,
           clearQuote: true,
           error: result.error,
           errorCode: code,
-          pointsToSpend: reduced,
         ),
       );
-      if (reduced > 0) {
-        _debounce?.cancel();
-        _debounce = Timer(const Duration(milliseconds: 400), () {
-          _requestQuote(reduced);
-        });
-      }
       return;
     }
 

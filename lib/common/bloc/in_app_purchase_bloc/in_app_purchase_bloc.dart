@@ -8,6 +8,7 @@ import 'package:poortak/common/models/bazaar_purchase_result.dart';
 import 'package:poortak/common/resources/data_state.dart';
 import 'package:poortak/common/services/cafe_bazaar_purchase_service.dart';
 import 'package:poortak/config/app_flavor.dart';
+import 'package:poortak/config/env.dart';
 import 'package:poortak/featueres/feature_profile/data/models/payment_history_model.dart';
 import 'package:poortak/featueres/feature_shopping_cart/data/models/bazaar_quote_model.dart';
 import 'package:poortak/featueres/feature_shopping_cart/repositories/shopping_cart_repository.dart';
@@ -121,10 +122,13 @@ class InAppPurchaseBloc extends Bloc<InAppPurchaseEvent, InAppPurchaseState> {
               'tokenPrefix=${dynamicPriceToken.length > 12 ? dynamicPriceToken.substring(0, 12) : dynamicPriceToken}…',
             );
           } else {
+            final allowFree = Env.allowFreePurchaseEnabled;
             final quoteResult = await _cartRepository.createBazaarQuote(
               productType: item.productType,
               bazaarSku: sku,
               pointsToSpend: requestedPoints,
+              allowFreePurchase: allowFree,
+              referrerCode: allowFree ? event.referrerCode : null,
             );
             if (quoteResult is! DataSuccess<BazaarQuoteData> ||
                 quoteResult.data == null) {
@@ -159,6 +163,17 @@ class InAppPurchaseBloc extends Bloc<InAppPurchaseEvent, InAppPurchaseState> {
               }
             } else {
               final quoted = quoteResult.data!;
+              if (quoted.isFree) {
+                final paymentId = quoted.paymentId ?? '';
+                if (paymentId.isEmpty) {
+                  emit(const InAppPurchaseError(
+                    'ثبت خرید رایگان تأیید نشد. با پشتیبانی تماس بگیرید',
+                  ));
+                  return;
+                }
+                emit(InAppPurchaseFreeSuccess(paymentId));
+                return;
+              }
               if (quoted.finalPrice <= 0) {
                 emit(const InAppPurchaseFreeCheckoutRequired());
                 return;

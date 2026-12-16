@@ -12,6 +12,8 @@ class CafeBazaarPaymentErrors {
   static const tokenAlreadyUsed = 'cafebazaarTokenAlreadyUsed';
   static const verificationFailed = 'cafebazaarVerificationFailed';
   static const freePurchase = 'cafebazaarFreePurchase';
+  static const zeroPrice = 'cafebazaarZeroPrice';
+  static const itemAlreadyOwned = 'itemAlreadyOwned';
 
   static const knownCodes = <String>{
     insufficientPoints,
@@ -22,6 +24,8 @@ class CafeBazaarPaymentErrors {
     tokenAlreadyUsed,
     verificationFailed,
     freePurchase,
+    zeroPrice,
+    itemAlreadyOwned,
   };
 
   static String? extractCode(dynamic responseData) {
@@ -81,7 +85,10 @@ class CafeBazaarPaymentErrors {
       case verificationFailed:
         return 'تأیید خرید از بازار ناموفق بود';
       case freePurchase:
+      case zeroPrice:
         return 'این مجموعه رایگان است و از طریق سبد خرید تکمیل می‌شود';
+      case itemAlreadyOwned:
+        return 'شما از قبل به این محصول دسترسی دارید؛ هزینه‌ای کسر نشد';
       default:
         return fallback ?? 'خطا در پرداخت بازار';
     }

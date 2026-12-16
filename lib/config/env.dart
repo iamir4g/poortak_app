@@ -25,6 +25,14 @@ class Env {
     return parsed != null && parsed > 0 ? parsed : defaultPointValueToman;
   }
 
+  /// Gates sending `allowFreePurchase` on the CafeBazaar quote. Off by default
+  /// so the free-purchase flow ships dark until the backend is verified.
+  static bool get allowFreePurchaseEnabled {
+    final raw = dotenv.env['ALLOW_FREE_PURCHASE']?.trim().replaceAll('"', '') ??
+        '';
+    return raw.toLowerCase() == 'true';
+  }
+
   static String get cafeBazaarRsaKey {
     final value = dotenv.env['CAFEBAZAAR_RSA_KEY']?.trim() ?? '';
     if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {

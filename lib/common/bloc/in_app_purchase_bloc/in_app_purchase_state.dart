@@ -57,3 +57,14 @@ class InAppPurchaseError extends InAppPurchaseState {
 class InAppPurchaseFreeCheckoutRequired extends InAppPurchaseState {
   const InAppPurchaseFreeCheckoutRequired();
 }
+
+/// The server completed a free purchase during the quote. Bazaar is not
+/// involved, so the purchase sheet must not be opened.
+class InAppPurchaseFreeSuccess extends InAppPurchaseState {
+  final String paymentId;
+
+  const InAppPurchaseFreeSuccess(this.paymentId);
+
+  @override
+  List<Object?> get props => [paymentId];
+}

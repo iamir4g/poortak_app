@@ -69,11 +69,16 @@ class ShoppingCartApiProvider {
     required String productType,
     required String bazaarSku,
     required int pointsToSpend,
+    bool allowFreePurchase = false,
+    String? referrerCode,
   }) async {
     final body = <String, dynamic>{
       "productType": productType,
       "bazaarSku": bazaarSku,
       "pointsToSpend": pointsToSpend,
+      if (allowFreePurchase) "allowFreePurchase": true,
+      if (referrerCode != null && referrerCode.isNotEmpty)
+        "referrerCode": referrerCode,
     };
     log("🛒 [Bazaar] quote request → payments/cafebazaar/quote body=$body");
     final response = await _authService.post(

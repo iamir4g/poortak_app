@@ -23,8 +23,26 @@ class InAppPurchaseListener extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocListener<InAppPurchaseBloc, InAppPurchaseState>(
       listenWhen: (previous, current) =>
-          current is InAppPurchaseSuccess || current is InAppPurchaseError,
+          current is InAppPurchaseSuccess ||
+          current is InAppPurchaseFreeSuccess ||
+          current is InAppPurchaseError,
       listener: (context, state) async {
+        if (state is InAppPurchaseFreeSuccess) {
+          await locator<ShoppingCartBloc>().clearAfterSuccessfulPayment();
+          locator<IknowAccessBloc>().add(
+            FetchIknowAccessEvent(forceRefresh: true),
+          );
+          locator<UserPointsTotalBloc>().add(LoadUserPointsTotalEvent());
+          navigatorKey?.currentState?.pushNamed(
+            PaymentResultScreen.routeName,
+            arguments: {
+              'status': 1,
+              'ref': state.paymentId,
+            },
+          );
+          return;
+        }
+
         if (state is InAppPurchaseSuccess) {
           await locator<ShoppingCartBloc>().clearAfterSuccessfulPayment();
           locator<IknowAccessBloc>().add(

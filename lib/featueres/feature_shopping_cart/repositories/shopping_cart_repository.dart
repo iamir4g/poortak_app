@@ -254,12 +254,16 @@ class ShoppingCartRepository {
     required String productType,
     required String bazaarSku,
     required int pointsToSpend,
+    bool allowFreePurchase = false,
+    String? referrerCode,
   }) async {
     try {
       final response = await _apiProvider.createBazaarQuote(
         productType: productType.trim(),
         bazaarSku: bazaarSku.trim(),
         pointsToSpend: pointsToSpend,
+        allowFreePurchase: allowFreePurchase,
+        referrerCode: referrerCode,
       );
       final raw = response.data;
       if ((response.statusCode == 200 || response.statusCode == 201) &&

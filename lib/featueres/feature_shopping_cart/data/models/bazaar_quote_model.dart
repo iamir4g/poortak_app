@@ -33,6 +33,11 @@ class BazaarQuoteData {
   final int ownershipDeduction;
   final List<OwnedIKnowItem> ownedItems;
 
+  /// True when the server completed a free purchase during this quote.
+  /// The purchase is already recorded; the client must not open Bazaar.
+  final bool isFree;
+  final String? paymentId;
+
   const BazaarQuoteData({
     required this.nonce,
     required this.token,
@@ -45,13 +50,20 @@ class BazaarQuoteData {
     required this.pointValueInRials,
     this.ownershipDeduction = 0,
     this.ownedItems = const [],
+    this.isFree = false,
+    this.paymentId,
   });
 
   factory BazaarQuoteData.fromJson(Map<String, dynamic> json) {
     final ownedRaw = json['ownedItems'];
+    final paymentIdRaw = json['paymentId']?.toString().trim();
     return BazaarQuoteData(
       nonce: json['nonce']?.toString() ?? '',
       token: json['token']?.toString() ?? '',
+      isFree: json['isFree'] == true,
+      paymentId: (paymentIdRaw == null || paymentIdRaw.isEmpty)
+          ? null
+          : paymentIdRaw,
       expiresAt: json['expiresAt'] == null
           ? null
           : DateTime.tryParse(json['expiresAt'].toString()),
