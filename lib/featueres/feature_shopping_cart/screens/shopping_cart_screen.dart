@@ -302,6 +302,9 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
         'points=$spend reuseQuote=$reuseQuote '
         'requireOwnershipQuote=${resolvedPackage?.hasOwnershipDeduction == true}',
       );
+      if (reuseQuote) {
+        _pointsDiscountCubit.commitQuoteForPayment();
+      }
       context.read<InAppPurchaseBloc>().add(
             PurchaseProductsEvent(
               items: items,

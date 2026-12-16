@@ -1,11 +1,16 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:poortak/common/models/bazaar_checkout_item.dart';
 import 'package:poortak/common/resources/data_state.dart';
+import 'package:poortak/featueres/feature_profile/presentation/bloc/user_points_total_bloc/user_points_total_bloc.dart';
+import 'package:poortak/featueres/feature_profile/presentation/bloc/user_points_total_bloc/user_points_total_event.dart';
 import 'package:poortak/featueres/feature_shopping_cart/data/models/bazaar_quote_model.dart';
+import 'package:poortak/featueres/feature_shopping_cart/data/models/bazaar_quote_reject_model.dart';
 import 'package:poortak/featueres/feature_shopping_cart/repositories/shopping_cart_repository.dart';
 import 'package:poortak/featueres/feature_shopping_cart/utils/cafebazaar_payment_errors.dart';
+import 'package:poortak/locator.dart';
 
 class CartPointsDiscountState {
   final bool panelOpen;
@@ -77,6 +82,7 @@ class CartPointsDiscountCubit extends Cubit<CartPointsDiscountState> {
   final ShoppingCartRepository _repository;
   Timer? _debounce;
   int _quoteGeneration = 0;
+  String? _committedNonce;
 
   CartPointsDiscountCubit({required ShoppingCartRepository repository})
       : _repository = repository,
@@ -91,8 +97,12 @@ class CartPointsDiscountCubit extends Cubit<CartPointsDiscountState> {
         state.item?.productType == item?.productType;
     if (!eligible) {
       _debounce?.cancel();
+      _releaseCurrentQuote();
       emit(const CartPointsDiscountState());
       return;
+    }
+    if (!sameItem) {
+      _releaseCurrentQuote();
     }
 
     final clampedMax = maxPoints < 0 ? 0 : maxPoints;
@@ -126,6 +136,7 @@ class CartPointsDiscountCubit extends Cubit<CartPointsDiscountState> {
   Future<void> applyAllPoints() async {
     if (!state.eligible || state.maxPoints <= 0) return;
     _debounce?.cancel();
+    _releaseCurrentQuote();
     final max = state.maxPoints;
     emit(
       state.copyWith(
@@ -145,6 +156,7 @@ class CartPointsDiscountCubit extends Cubit<CartPointsDiscountState> {
   void clearPoints() {
     _debounce?.cancel();
     _quoteGeneration++;
+    _releaseCurrentQuote();
     emit(
       state.copyWith(
         pointsToSpend: 0,
@@ -172,6 +184,7 @@ class CartPointsDiscountCubit extends Cubit<CartPointsDiscountState> {
   void setPointsToSpend(int value) {
     if (!state.eligible) return;
     final clamped = value.clamp(0, state.maxPoints);
+    _releaseCurrentQuote();
     emit(
       state.copyWith(
         pointsToSpend: clamped,
@@ -205,6 +218,7 @@ class CartPointsDiscountCubit extends Cubit<CartPointsDiscountState> {
     }
 
     final generation = ++_quoteGeneration;
+    _committedNonce = null;
     emit(
       state.copyWith(
         isQuoting: true,
@@ -220,7 +234,12 @@ class CartPointsDiscountCubit extends Cubit<CartPointsDiscountState> {
       pointsToSpend: pointsToSpend,
     );
 
-    if (generation != _quoteGeneration || isClosed) return;
+    if (generation != _quoteGeneration || isClosed) {
+      if (result is DataSuccess<BazaarQuoteData> && result.data != null) {
+        _releaseNonce(result.data!.nonce);
+      }
+      return;
+    }
 
     if (result is DataSuccess<BazaarQuoteData> && result.data != null) {
       final quote = result.data!;
@@ -275,15 +294,53 @@ class CartPointsDiscountCubit extends Cubit<CartPointsDiscountState> {
     );
   }
 
+  /// Call right before dispatching a Bazaar purchase that consumes the current
+  /// quote. A committed quote is never released, because the server would
+  /// refuse the token that the purchase is about to use.
+  void commitQuoteForPayment() {
+    _committedNonce = state.quote?.nonce.trim();
+  }
+
   void reset() {
     _debounce?.cancel();
     _quoteGeneration++;
+    _releaseCurrentQuote();
+    _committedNonce = null;
     emit(const CartPointsDiscountState());
+  }
+
+  /// Releases the held points of the quote in state and drops it from state.
+  void _releaseCurrentQuote() {
+    final quote = state.quote;
+    if (quote == null) return;
+    _releaseNonce(quote.nonce);
+    emit(state.copyWith(clearQuote: true));
+  }
+
+  /// Fire-and-forget release of a server-side point hold. Failures are
+  /// ignored because the hold self-expires at the quote's expiry.
+  void _releaseNonce(String? nonce) {
+    final trimmed = nonce?.trim() ?? '';
+    if (trimmed.isEmpty || trimmed == _committedNonce) return;
+    unawaited(_rejectQuietly(trimmed));
+  }
+
+  Future<void> _rejectQuietly(String nonce) async {
+    var result = await _repository.rejectBazaarQuote(nonce);
+    if (result is DataFailed<BazaarQuoteRejectData>) {
+      result = await _repository.rejectBazaarQuote(nonce);
+    }
+    if (result is DataSuccess<BazaarQuoteRejectData> &&
+        (result.data?.releasedPoints ?? 0) > 0) {
+      debugPrint('🛒 [Bazaar] released ${result.data!.releasedPoints} points');
+      locator<UserPointsTotalBloc>().add(LoadUserPointsTotalEvent());
+    }
   }
 
   @override
   Future<void> close() {
     _debounce?.cancel();
+    _releaseNonce(state.quote?.nonce);
     return super.close();
   }
 }
